@@ -1,0 +1,202 @@
+﻿@model IEnumerable<WebApplication1.Models.Video>
+@{
+    ViewData["Title"] = "Видео";
+    var isAdmin = User.IsInRole("Admin");
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- ===== КНОПКИ НАВИГАЦИИ ===== -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="/" class="btn btn-outline-light me-2" style="padding: 6px 16px; font-size: 0.85rem;">
+            <i class="bi bi-arrow-left"></i> Назад
+        </a>
+        <h1 style="display: inline-block; margin: 0; font-size: 1.8rem;">
+            <i class="bi bi-play-btn-fill text-danger"></i> Видео
+            <span class="badge bg-danger ms-2">@Model.Count()</span>
+        </h1>
+    </div>
+    @if (isAdmin)
+    {
+        <a href="/Videos/Create" class="btn btn-success" style="padding: 6px 16px; font-size: 0.85rem;">
+            <i class="bi bi-plus-circle"></i> Добавить видео
+        </a>
+    }
+</div>
+
+<!-- Поиск -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-3">
+            <div class="col-md-10">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="searchString" class="form-control"
+                           placeholder="Поиск по названию, описанию, ФИО..."
+                           value="@ViewData["CurrentFilter"]" />
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i> Найти
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <a href="/Videos" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-counterclockwise"></i> Сбросить
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Таблица видео -->
+<div class="card">
+    <div class="card-body" style="padding: 0;">
+        <div class="table-container">
+            <table class="table table-hover" id="videosTable">
+                <thead>
+                    <tr>
+                        <th style="min-width: 200px;">Название</th>
+                        <th style="min-width: 250px;">Описание</th>
+                        <th style="min-width: 150px;">ФИО сотрудника</th>
+                        <th style="min-width: 120px;">Длительность</th>
+                        <th style="min-width: 150px;">Имя файла</th>
+                        <th style="min-width: 120px;">Видео</th>
+                        @if (isAdmin)
+                        {
+                            <th style="min-width: 120px;">Действия</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><strong>@item.Title</strong></td>
+                            <td>@item.Description</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.PersonFullName))
+                                {
+                                    <span class="badge bg-primary">@item.PersonFullName</span>
+                                }
+                            </td>
+                            <td>@(item.Duration ?? "—")</td>
+                            <td>@item.FileName</td>
+                            <td>
+                                @if (item.VideoData != null && item.VideoData.Length > 0)
+                                {
+                                    <button class="btn btn-sm btn-danger" onclick="playVideo(@item.Id)" title="Воспроизвести видео" style="padding: 4px 12px; font-size: 0.75rem;">
+                                        <i class="bi bi-play-circle"></i> Смотреть
+                                    </button>
+                                }
+                            </td>
+                            @if (isAdmin)
+                            {
+                                <td>
+                                    <div class="btn-group btn-group-sm" style="display: flex; gap: 4px;">
+                                        <a href="/Videos/Edit/@item.Id" class="btn btn-warning" style="padding: 4px 10px; font-size: 0.75rem; min-width: 32px;" title="Редактировать">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button onclick="deleteVideo(@item.Id, '@item.Title')" class="btn btn-danger" style="padding: 4px 10px; font-size: 0.75rem; min-width: 32px;" title="Удалить">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="text-center py-5">
+        <i class="bi bi-play-circle" style="font-size: 4rem; color: rgba(255,255,255,0.05);"></i>
+        <p class="text-muted mt-3">Видео не найдены</p>
+        @if (isAdmin)
+        {
+            <a href="/Videos/Create" class="btn btn-success mt-2">
+                <i class="bi bi-plus-circle"></i> Добавить первое видео
+            </a>
+        }
+    </div>
+}
+
+<!-- Форма для удаления -->
+@if (isAdmin)
+{
+    <form id="deleteVideoForm" action="/Videos/Delete" method="post" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" id="deleteVideoId" />
+    </form>
+}
+
+<!-- Модальное окно для видео -->
+<div class="modal fade" id="videoModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="background: #000; border: none; border-radius: 16px;">
+            <div class="modal-body" style="padding: 0;">
+                <video id="videoPlayer" controls style="width: 100%; max-height: 80vh; border-radius: 16px;">
+                    <source id="videoSource" src="" type="video/mp4" />
+                    Ваш браузер не поддерживает видео
+                </video>
+            </div>
+            <div class="modal-footer" style="background: rgba(0,0,0,0.8); border: none; border-radius: 0 0 16px 16px;">
+                <button class="btn btn-light" data-bs-dismiss="modal" style="padding: 6px 16px; font-size: 0.85rem;">
+                    <i class="bi bi-x-circle"></i> Закрыть
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ============================================================
+    // УДАЛЕНИЕ ВИДЕО
+    // ============================================================
+    function deleteVideo(id, title) {
+        if (confirm(`Удалить видео "${title}"?`)) {
+            document.getElementById('deleteVideoId').value = id;
+            document.getElementById('deleteVideoForm').submit();
+        }
+    }
+
+    // ============================================================
+    // ВОСПРОИЗВЕСТИ ВИДЕО
+    // ============================================================
+    function playVideo(id) {
+        const modal = new bootstrap.Modal(document.getElementById('videoModal'));
+        const video = document.getElementById('videoPlayer');
+        const source = document.getElementById('videoSource');
+        source.src = '/Videos/GetVideo/' + id;
+        video.load();
+        modal.show();
+        video.play();
+    }
+
+    // ============================================================
+    // ОСТАНОВКА ВИДЕО ПРИ ЗАКРЫТИИ МОДАЛЬНОГО ОКНА
+    // ============================================================
+    document.getElementById('videoModal').addEventListener('hidden.bs.modal', function() {
+        const video = document.getElementById('videoPlayer');
+        video.pause();
+        video.currentTime = 0;
+    });
+</script>

@@ -1,0 +1,178 @@
+﻿@model WebApplication1.Models.Video
+@{
+    ViewData["Title"] = "Редактирование видео";
+    var persons = ViewBag.Persons as List<WebApplication1.Models.Person>;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>
+        <i class="bi bi-pencil-square text-warning"></i> Редактирование видео
+    </h1>
+    <a href="/Videos" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Назад
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" action="/Videos/Edit/@Model.Id" enctype="multipart/form-data" id="editForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger">
+                    <strong>Ошибка!</strong> Проверьте заполнение полей.
+                    <ul>
+                        @foreach (var key in ViewData.ModelState.Keys)
+                        {
+                            foreach (var error in ViewData.ModelState[key].Errors)
+                            {
+                                <li><strong>@key:</strong> @error.ErrorMessage</li>
+                            }
+                        }
+                    </ul>
+                </div>
+            }
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="Title" class="form-label fw-bold">
+                            <i class="bi bi-tag"></i> Название <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="Title" name="Title" class="form-control" value="@Model.Title" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Description" class="form-label fw-bold">
+                            <i class="bi bi-card-text"></i> Описание
+                        </label>
+                        <textarea id="Description" name="Description" class="form-control" rows="3">@Model.Description</textarea>
+                    </div>
+
+                    <!-- ПОЛЕ ДЛИТЕЛЬНОСТИ УБРАНО - ОПРЕДЕЛЯЕТСЯ АВТОМАТИЧЕСКИ -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-clock"></i> Длительность (автоматически)
+                        </label>
+                        <input type="text" class="form-control" value="@(Model.Duration ?? "Не определена")" disabled style="background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.5);" />
+                        <small class="text-muted">Определяется автоматически при загрузке видео</small>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-film"></i> Видео файл
+                        </label>
+                        @if (Model.VideoData != null && Model.VideoData.Length > 0)
+                        {
+                            <div class="mb-2">
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle"></i> Видео загружено
+                                </span>
+                                <span class="text-muted ms-2">@Model.FileName</span>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="playCurrentVideo()">
+                                    <i class="bi bi-play"></i> Предпросмотр
+                                </button>
+                            </div>
+                        }
+                        <input type="file" name="videoFile" class="form-control" accept="video/*" id="videoFileInput" />
+                        <small class="text-muted">Оставьте пустым, чтобы сохранить текущее видео</small>
+                        <div id="videoPreview" style="display:none; margin-top: 10px;">
+                            <video controls style="max-width: 100%; max-height: 200px;">
+                                <source id="previewVideo" src="" />
+                            </video>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="PersonId" class="form-label fw-bold">
+                            <i class="bi bi-person"></i> Привязать к сотруднику
+                        </label>
+                        <select id="PersonId" name="PersonId" class="form-control">
+                            <option value="">— Не привязывать —</option>
+                            @if (persons != null)
+                            {
+                                foreach (var person in persons)
+                                {
+                                    <option value="@person.Id" selected="@(person.Id == Model.PersonId)">
+                                        @person.FullName
+                                    </option>
+                                }
+                            }
+                        </select>
+                        <small class="text-muted">Выберите сотрудника из списка</small>
+                    </div>
+                </div>
+            </div>
+
+            <hr />
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-save"></i> Сохранить
+                </button>
+                <a href="/Videos" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Отмена
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модальное окно для предпросмотра видео -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="background: #000; border: none;">
+            <div class="modal-body" style="padding: 0;">
+                <video id="currentVideoPlayer" controls style="width: 100%; max-height: 80vh;">
+                    <source src="/Videos/GetVideo/@Model.Id" type="video/mp4" />
+                </video>
+            </div>
+            <div class="modal-footer" style="background: rgba(0,0,0,0.8); border: none;">
+                <button class="btn btn-light" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Закрыть
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        function playCurrentVideo() {
+            const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+            const video = document.getElementById('currentVideoPlayer');
+            video.load();
+            modal.show();
+            video.play();
+        }
+
+        document.getElementById('previewModal').addEventListener('hidden.bs.modal', function() {
+            const video = document.getElementById('currentVideoPlayer');
+            video.pause();
+            video.currentTime = 0;
+        });
+
+        document.querySelector('input[name="videoFile"]').addEventListener('change', function(e) {
+            const preview = document.getElementById('videoPreview');
+            const video = document.getElementById('previewVideo');
+
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    video.src = ev.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(this.files[0]);
+            } else {
+                preview.style.display = 'none';
+            }
+        });
+    </script>
+}

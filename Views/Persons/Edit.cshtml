@@ -1,0 +1,306 @@
+﻿@model WebApplication1.Models.Person
+@{
+    ViewData["Title"] = "Редактирование сотрудника";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>
+        <i class="bi bi-pencil-square text-warning"></i> Редактирование сотрудника
+    </h1>
+    <a href="/Persons" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Назад
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" action="/Persons/Edit/@Model.Id" enctype="multipart/form-data" id="editForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger">
+                    <strong>Ошибка!</strong> Проверьте заполнение полей.
+                    <ul>
+                        @foreach (var key in ViewData.ModelState.Keys)
+                        {
+                            foreach (var error in ViewData.ModelState[key].Errors)
+                            {
+                                <li><strong>@key:</strong> @error.ErrorMessage</li>
+                            }
+                        }
+                    </ul>
+                </div>
+            }
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="InventoryNumber" class="form-label fw-bold">
+                            <i class="bi bi-hash"></i> Инв. номер <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="InventoryNumber" name="InventoryNumber" class="form-control" value="@Model.InventoryNumber" required />
+                        <span asp-validation-for="InventoryNumber" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="FullName" class="form-label fw-bold">
+                            <i class="bi bi-person"></i> ФИО
+                        </label>
+                        <input type="text" id="FullName" name="FullName" class="form-control" value="@Model.FullName" />
+                        <span asp-validation-for="FullName" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="LifeDates" class="form-label fw-bold">
+                            <i class="bi bi-calendar"></i> Даты жизни
+                        </label>
+                        <input type="text" id="LifeDates" name="LifeDates" class="form-control" value="@Model.LifeDates" />
+                        <span asp-validation-for="LifeDates" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Position" class="form-label fw-bold">
+                            <i class="bi bi-briefcase"></i> Должность в Глиц
+                        </label>
+                        <input type="text" id="Position" name="Position" class="form-control" value="@Model.Position" />
+                        <span asp-validation-for="Position" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Role" class="form-label fw-bold">
+                            <i class="bi bi-shield"></i> Роль (боевой путь)
+                        </label>
+                        <input type="text" id="Role" name="Role" class="form-control" value="@Model.Role" />
+                        <span asp-validation-for="Role" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Awards" class="form-label fw-bold">
+                            <i class="bi bi-trophy"></i> Награды
+                        </label>
+                        <input type="text" id="Awards" name="Awards" class="form-control" value="@Model.Awards" />
+                        <span asp-validation-for="Awards" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="ResearchDirection" class="form-label fw-bold">
+                            <i class="bi bi-compass"></i> Направление исследований
+                        </label>
+                        <input type="text" id="ResearchDirection" name="ResearchDirection" class="form-control" value="@Model.ResearchDirection" />
+                        <span asp-validation-for="ResearchDirection" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Note" class="form-label fw-bold">
+                            <i class="bi bi-sticky"></i> Примечание
+                        </label>
+                        <textarea id="Note" name="Note" class="form-control" rows="2">@Model.Note</textarea>
+                        <span asp-validation-for="Note" class="text-danger"></span>
+                    </div>
+
+                    <!-- ПОЛЕ ВИДЕО УБРАНО - ОНО ЗАПОЛНЯЕТСЯ АВТОМАТИЧЕСКИ ИЗ ВКЛАДКИ ВИДЕО -->
+
+                    <div class="mb-3">
+                        <label for="MuseumComment" class="form-label fw-bold">
+                            <i class="bi bi-chat-quote"></i> Комментарий музейного работника
+                        </label>
+                        <textarea id="MuseumComment" name="MuseumComment" class="form-control" rows="2">@Model.MuseumComment</textarea>
+                        <span asp-validation-for="MuseumComment" class="text-danger"></span>
+                    </div>
+
+                    <!-- ===== АУДИО КОММЕНТАРИЙ С ЗАПИСЬЮ ===== -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-mic"></i> Аудио комментарий
+                        </label>
+                        @if (Model.MuseumCommentAudio != null && Model.MuseumCommentAudio.Length > 0)
+                        {
+                            <div class="mb-2">
+                                <audio controls style="width: 100%;">
+                                    <source src="@Url.Action("GetAudio", "Persons", new { id = Model.Id })" />
+                                </audio>
+                                <button type="button" class="btn btn-sm btn-danger mt-1" onclick="removeAudio()">
+                                    <i class="bi bi-trash"></i> Удалить аудио
+                                </button>
+                            </div>
+                        }
+                        <div class="d-flex gap-2 flex-wrap">
+                            <input type="file" name="audioFile" class="form-control" accept="audio/*" id="audioInput" style="flex: 1; min-width: 150px;" />
+                            <button type="button" class="btn btn-danger" id="recordBtn" style="white-space: nowrap;">
+                                <i class="bi bi-mic"></i> Записать
+                            </button>
+                            <button type="button" class="btn btn-warning" id="stopBtn" style="display:none; white-space: nowrap;">
+                                <i class="bi bi-stop"></i> Остановить
+                            </button>
+                        </div>
+                        <small class="text-muted">Оставьте пустым, чтобы сохранить текущее аудио</small>
+                        <audio id="previewAudio" controls style="display:none; margin-top: 8px; width: 100%;"></audio>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="OfficerComment" class="form-label fw-bold">
+                            <i class="bi bi-shield-check"></i> Комментарий офицера
+                        </label>
+                        <textarea id="OfficerComment" name="OfficerComment" class="form-control" rows="2">@Model.OfficerComment</textarea>
+                        <span asp-validation-for="OfficerComment" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-image"></i> Фото
+                        </label>
+                        @if (Model.Photo != null && Model.Photo.Length > 0)
+                        {
+                            <div class="mb-2">
+                                <img src="@Url.Action("GetPhoto", "Persons", new { id = Model.Id })"
+                                     alt="Current Photo" style="max-width: 150px; max-height: 200px; border-radius: 8px;" />
+                                <button type="button" class="btn btn-sm btn-danger mt-1" onclick="removePhoto()">
+                                    <i class="bi bi-trash"></i> Удалить фото
+                                </button>
+                            </div>
+                        }
+                        <input type="file" name="photo" class="form-control" accept="image/*" id="photoInput" />
+                        <small class="text-muted">Оставьте пустым, чтобы сохранить текущее фото</small>
+                        <div id="photoPreview" style="display:none; margin-top: 10px;">
+                            <img id="previewImage" src="" alt="Preview" style="max-width: 150px; max-height: 200px; border-radius: 12px;" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr />
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-save"></i> Сохранить
+                </button>
+                <a href="/Persons" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Отмена
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        // ===== ПРЕДПРОСМОТР ФОТО =====
+        document.getElementById('photoInput').addEventListener('change', function(e) {
+            const preview = document.getElementById('photoPreview');
+            const img = document.getElementById('previewImage');
+
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    img.src = ev.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(this.files[0]);
+            } else {
+                preview.style.display = 'none';
+            }
+        });
+
+        // ===== УДАЛЕНИЕ ФОТО =====
+        function removePhoto() {
+            if (confirm('Удалить фото?')) {
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'removePhoto';
+                input.value = 'true';
+                document.getElementById('editForm').appendChild(input);
+
+                var img = document.querySelector('img[alt="Current Photo"]');
+                if (img) img.parentElement.remove();
+                this.remove();
+                alert('Фото будет удалено при сохранении');
+            }
+        }
+
+        // ===== УДАЛЕНИЕ АУДИО =====
+        function removeAudio() {
+            if (confirm('Удалить аудио?')) {
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'removeAudio';
+                input.value = 'true';
+                document.getElementById('editForm').appendChild(input);
+
+                var audio = document.querySelector('audio');
+                if (audio) audio.remove();
+                this.remove();
+                alert('Аудио будет удалено при сохранении');
+            }
+        }
+
+        // ===== ПРЕДПРОСМОТР АУДИО =====
+        document.getElementById('audioInput').addEventListener('change', function(e) {
+            const audio = document.getElementById('previewAudio');
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    audio.src = ev.target.result;
+                    audio.style.display = 'block';
+                };
+                reader.readAsDataURL(this.files[0]);
+            } else {
+                audio.style.display = 'none';
+            }
+        });
+
+        // ===== ЗАПИСЬ АУДИО =====
+        let mediaRecorder;
+        let audioChunks = [];
+
+        const recordBtn = document.getElementById('recordBtn');
+        const stopBtn = document.getElementById('stopBtn');
+
+        recordBtn.addEventListener('click', async function() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = event => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    const audioFile = new File([audioBlob], 'recording.wav', { type: 'audio/wav' });
+
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(audioFile);
+                    document.getElementById('audioInput').files = dataTransfer.files;
+
+                    const audio = document.getElementById('previewAudio');
+                    audio.src = URL.createObjectURL(audioBlob);
+                    audio.style.display = 'block';
+
+                    recordBtn.style.display = 'inline-block';
+                    stopBtn.style.display = 'none';
+                };
+
+                mediaRecorder.start();
+                this.style.display = 'none';
+                stopBtn.style.display = 'inline-block';
+            } catch (err) {
+                alert('Ошибка доступа к микрофону: ' + err.message);
+            }
+        });
+
+        stopBtn.addEventListener('click', function() {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+            }
+        });
+    </script>
+}

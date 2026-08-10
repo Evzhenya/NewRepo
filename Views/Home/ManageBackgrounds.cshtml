@@ -1,0 +1,73 @@
+﻿@{
+    ViewData["Title"] = "Управление фоном";
+}
+
+<div class="container">
+    <h1 class="mb-4">
+        <i class="bi bi-image-fill text-primary"></i> Управление фоновыми изображениями
+    </h1>
+
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> Здесь вы можете настроить фоновые изображения для различных разделов приложения
+    </div>
+
+    <div class="row">
+        @{
+            string[] tabs = { "Сотрудники", "Видео", "Главная" };
+            foreach (var tab in tabs)
+            {
+                <div class="col-md-4 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                <i class="bi bi-layout-three-columns"></i> @tab
+                            </h5>
+                        </div>
+                        <div class="card-body text-center">
+                            <div class="bg-light rounded p-3 mb-3" style="min-height: 150px;">
+                                <i class="bi bi-image" style="font-size: 3rem; color: #ccc;"></i>
+                                <p class="text-muted small">Фоновое изображение для вкладки "@tab"</p>
+                            </div>
+                            <form method="post" enctype="multipart/form-data">
+                                <input type="hidden" name="tabName" value="@tab" />
+                                <div class="mb-2">
+                                    <input type="file" name="backgroundImage" class="form-control form-control-sm" accept="image/*" />
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-primary w-100">
+                                    <i class="bi bi-upload"></i> Загрузить
+                                </button>
+                            </form>
+                            <hr />
+                            <button onclick="removeBackground('@tab')" class="btn btn-sm btn-outline-danger w-100">
+                                <i class="bi bi-trash"></i> Удалить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title">
+                <i class="bi bi-lightbulb text-warning"></i> Советы
+            </h5>
+            <ul class="text-muted">
+                <li>Рекомендуемый размер изображений: 1920x1080 пикселей</li>
+                <li>Поддерживаемые форматы: JPG, PNG, BMP, GIF</li>
+                <li>Изображения сохраняются в базе данных и доступны после перезапуска</li>
+                <li>Для лучшего отображения используйте светлые или размытые изображения</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    function removeBackground(tabName) {
+        if (confirm(`Удалить фоновое изображение для вкладки "${tabName}"?`)) {
+            // Здесь будет AJAX запрос для удаления
+            alert('Функция удаления будет реализована в следующей версии');
+        }
+    }
+</script>

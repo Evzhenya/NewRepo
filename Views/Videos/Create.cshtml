@@ -1,0 +1,257 @@
+﻿@model WebApplication1.Models.Video
+@{
+    ViewData["Title"] = "Добавление видео";
+    var persons = ViewBag.Persons as List<WebApplication1.Models.Person>;
+}
+
+<style>
+    .upload-progress {
+        display: none;
+        margin-top: 10px;
+    }
+
+    .progress-bar-custom {
+        width: 100%;
+        height: 8px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 4px;
+        overflow: hidden;
+        margin-top: 8px;
+    }
+
+        .progress-bar-custom .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00B894, #00D2FF);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+
+    .progress-text {
+        font-size: 0.85rem;
+        color: rgba(255,255,255,0.5);
+        margin-top: 4px;
+    }
+
+    .file-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 12px;
+        background: rgba(255,255,255,0.05);
+        border-radius: 8px;
+        margin-top: 8px;
+    }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>
+        <i class="bi bi-plus-circle text-success"></i> Добавление видео
+    </h1>
+    <a href="/Videos" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Назад
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" action="/Videos/Create" enctype="multipart/form-data" id="createForm">
+            @Html.AntiForgeryToken()
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger">
+                    <strong>Ошибка!</strong> Проверьте заполнение полей.
+                    <ul>
+                        @foreach (var key in ViewData.ModelState.Keys)
+                        {
+                            foreach (var error in ViewData.ModelState[key].Errors)
+                            {
+                                <li><strong>@key:</strong> @error.ErrorMessage</li>
+                            }
+                        }
+                    </ul>
+                </div>
+            }
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="Title" class="form-label fw-bold">
+                            <i class="bi bi-tag"></i> Название <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="Title" name="Title" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Description" class="form-label fw-bold">
+                            <i class="bi bi-card-text"></i> Описание
+                        </label>
+                        <textarea id="Description" name="Description" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <!-- ПОЛЕ ДЛИТЕЛЬНОСТИ УБРАНО - ОПРЕДЕЛЯЕТСЯ АВТОМАТИЧЕСКИ -->
+                </div>
+
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-film"></i> Видео файл <span class="text-danger">*</span>
+                        </label>
+                        <input type="file" name="videoFile" class="form-control" accept="video/*" id="videoFileInput" required />
+                        <small class="text-muted">Максимум 500 МБ. MP4, AVI, MOV, WMV, MKV</small>
+
+                        <div id="fileInfo" class="file-info" style="display:none;">
+                            <span id="fileNameDisplay"></span>
+                            <span id="fileSizeDisplay"></span>
+                        </div>
+
+                        <div id="uploadProgress" class="upload-progress">
+                            <div class="progress-bar-custom">
+                                <div id="progressFill" class="progress-fill"></div>
+                            </div>
+                            <div id="progressText" class="progress-text">Загрузка: 0%</div>
+                        </div>
+
+                        <div id="videoPreview" style="display:none; margin-top: 10px;">
+                            <video controls style="max-width: 100%; max-height: 200px;">
+                                <source id="previewVideo" src="" />
+                            </video>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="PersonId" class="form-label fw-bold">
+                            <i class="bi bi-person"></i> Привязать к сотруднику
+                        </label>
+                        <select id="PersonId" name="PersonId" class="form-control">
+                            <option value="">— Не привязывать —</option>
+                            @if (persons != null)
+                            {
+                                foreach (var person in persons)
+                                {
+                                    <option value="@person.Id">@person.FullName</option>
+                                }
+                            }
+                        </select>
+                        <small class="text-muted">Выберите сотрудника из списка</small>
+                    </div>
+                </div>
+            </div>
+
+            <hr />
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success" id="submitBtn">
+                    <i class="bi bi-save"></i> Сохранить
+                </button>
+                <a href="/Videos" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Отмена
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        const fileInput = document.getElementById('videoFileInput');
+        const progressDiv = document.getElementById('uploadProgress');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const fileSizeDisplay = document.getElementById('fileSizeDisplay');
+        const submitBtn = document.getElementById('submitBtn');
+
+        fileInput.addEventListener('change', function(e) {
+            const file = this.files[0];
+            if (file) {
+                fileInfo.style.display = 'flex';
+                fileNameDisplay.textContent = file.name;
+                const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                fileSizeDisplay.textContent = `${sizeMB} МБ`;
+
+                const preview = document.getElementById('videoPreview');
+                const video = document.getElementById('previewVideo');
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    video.src = ev.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+
+                if (file.size > 500 * 1024 * 1024) {
+                    alert('Файл слишком большой! Максимум 500 МБ.');
+                    this.value = '';
+                    fileInfo.style.display = 'none';
+                    preview.style.display = 'none';
+                    return;
+                }
+            }
+        });
+
+        document.getElementById('createForm').addEventListener('submit', function(e) {
+            const file = fileInput.files[0];
+            if (!file) {
+                e.preventDefault();
+                alert('Выберите видео файл');
+                return;
+            }
+
+            if (file.size > 500 * 1024 * 1024) {
+                e.preventDefault();
+                alert('Файл слишком большой! Максимум 500 МБ.');
+                return;
+            }
+
+            if (file.size > 50 * 1024 * 1024) {
+                progressDiv.style.display = 'block';
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Загрузка...';
+
+                const formData = new FormData(this);
+                const xhr = new XMLHttpRequest();
+
+                xhr.open('POST', this.action);
+                xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+
+                xhr.upload.onprogress = function(event) {
+                    if (event.lengthComputable) {
+                        const percent = Math.round((event.loaded / event.total) * 100);
+                        progressFill.style.width = percent + '%';
+                        progressText.textContent = `Загрузка: ${percent}% (${(event.loaded / (1024 * 1024)).toFixed(1)} МБ из ${(event.total / (1024 * 1024)).toFixed(1)} МБ)`;
+                    }
+                };
+
+                xhr.onload = function() {
+                    if (xhr.status === 200) {
+                        window.location.href = '/Videos';
+                    } else {
+                        progressFill.style.width = '100%';
+                        progressFill.style.background = 'linear-gradient(90deg, #FF6B6B, #ee5a24)';
+                        progressText.textContent = 'Ошибка при загрузке!';
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="bi bi-save"></i> Сохранить';
+                        alert('Ошибка при загрузке видео. Попробуйте еще раз.');
+                    }
+                };
+
+                xhr.onerror = function() {
+                    progressFill.style.width = '100%';
+                    progressFill.style.background = 'linear-gradient(90deg, #FF6B6B, #ee5a24)';
+                    progressText.textContent = 'Ошибка сети!';
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="bi bi-save"></i> Сохранить';
+                    alert('Ошибка сети. Проверьте соединение.');
+                };
+
+                xhr.send(formData);
+                e.preventDefault();
+            }
+        });
+    </script>
+}
